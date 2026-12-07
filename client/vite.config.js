@@ -37,7 +37,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        navigateFallback: "/offline.html",
+        navigateFallback: "/index.html",
         globPatterns: ["**/*.{js,css,html,svg,ico,png,webp,woff2}"],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
