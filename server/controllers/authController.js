@@ -4,12 +4,21 @@ const User = require("../models/User");
 const PlatformSetting = require("../models/PlatformSetting");
 const generateToken = require("../utils/generateToken");
 
+const isProduction = process.env.NODE_ENV === "production";
+
 const cookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "strict",
+  secure: isProduction,
+  sameSite: isProduction ? "none" : "strict",
   path: "/",
   maxAge: 7 * 24 * 60 * 60 * 1000
+};
+
+const clearCookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? "none" : "strict",
+  path: "/"
 };
 
 const sendUserResponse = (user) => ({
@@ -38,6 +47,13 @@ exports.register = async (req, res) => {
     }
 
     const { name, username, email, password } = req.body;
+
+    if (!name || !username || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide name, username, email, and password"
+      });
+    }
 
     const normalizedEmail = email.toLowerCase().trim();
     const normalizedUsername = username.toLowerCase().trim();
@@ -78,6 +94,13 @@ exports.register = async (req, res) => {
   } catch (error) {
     console.error("Registration error:", error);
 
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Email or username is already registered"
+      });
+    }
+
     return res.status(500).json({
       success: false,
       message: "Unable to create account"
@@ -88,6 +111,13 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide email and password"
+      });
+    }
 
     const user = await User.findOne({
       email: email.toLowerCase().trim()
@@ -130,12 +160,7 @@ exports.login = async (req, res) => {
 };
 
 exports.logout = (req, res) => {
-  res.clearCookie("wotkflow_token", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    path: "/"
-  });
+  res.clearCookie("wotkflow_token", clearCookieOptions);
 
   return res.status(200).json({
     success: true,
