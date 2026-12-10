@@ -34,16 +34,19 @@ const officialLibraryRoutes = require("./routes/officialLibraryRoutes");
 const app = express();
 const server = http.createServer(app);
 
+app.set("trust proxy", 1);
+
 const allowedOrigins = (
   process.env.CLIENT_URL || "http://localhost:5173"
 )
   .split(",")
-  .map((origin) => origin.trim());
+  .map((origin) => origin.trim().replace(/\/$/, ""));
 
 const io = new Server(server, {
   cors: {
     origin: allowedOrigins,
-    credentials: true
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"]
   }
 });
 
@@ -52,7 +55,9 @@ app.use(helmet());
 app.use(
   cors({
     origin: allowedOrigins,
-    credentials: true
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"]
   })
 );
 
